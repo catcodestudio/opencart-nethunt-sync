@@ -165,7 +165,7 @@ class CcNethunt extends \Opencart\System\Engine\Controller {
 			'code'        => 'cc_nethunt_order_history_added',
 			'description' => 'CatCode NetHunt Sync — push order to NetHunt on placement / status change',
 			// OC 4.x fires model events as <route>.<method> (dot before the method).
-			'trigger'     => 'catalog/model/checkout/order.addHistory/after',
+			'trigger'     => 'catalog/model/checkout/order*addHistory/after',
 			'action'      => 'extension/cc_nethunt/events.orderHistoryAdded',
 			'status'      => 1,
 			'sort_order'  => 20,
