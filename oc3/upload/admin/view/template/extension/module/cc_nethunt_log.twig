@@ -1,0 +1,37 @@
+<div class="panel panel-default" style="margin-top:15px;">
+  <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-list"></i> {{ text_log }}</h3></div>
+  <div class="panel-body" style="padding:0;">
+    {% if rows %}
+    <table class="table table-bordered table-hover" style="margin-bottom:0;">
+      <thead>
+        <tr>
+          <td>{{ column_order }}</td>
+          <td>{{ column_status }}</td>
+          <td>{{ column_external }}</td>
+          <td class="text-right">{{ column_attempts }}</td>
+          <td>{{ column_error }}</td>
+          <td>{{ column_updated }}</td>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.order_id }}</td>
+          <td>
+            {% if r.status == 'completed' %}<span class="label label-success">{{ r.status }}</span>
+            {% elseif r.status == 'failed' %}<span class="label label-danger">{{ r.status }}</span>
+            {% else %}<span class="label label-default">{{ r.status }}</span>{% endif %}
+          </td>
+          <td>{{ r.external_id }}</td>
+          <td class="text-right">{{ r.attempts }}</td>
+          <td><small class="text-danger">{{ r.last_error }}</small></td>
+          <td><small>{{ r.updated_at }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="text-muted" style="padding:15px;">{{ text_empty }}</div>
+    {% endif %}
+  </div>
+</div>

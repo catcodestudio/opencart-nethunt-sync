@@ -1,0 +1,181 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="pull-right">
+        <button type="button" id="btn-log" class="btn btn-info"><i class="fa fa-list"></i> {{ text_log_link }}</button>
+        <button type="button" id="btn-save" data-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fa fa-save"></i></button>
+        <a href="{{ back }}" data-toggle="tooltip" title="{{ text_extension }}" class="btn btn-default"><i class="fa fa-reply"></i></a>
+      </div>
+      <h1>{{ heading_title }}</h1>
+      <ul class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}<li><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="container-fluid">
+    <div id="alert-nh"></div>
+    <div id="log-panel"></div>
+
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-pencil"></i> {{ text_edit }}</h3></div>
+      <div class="panel-body">
+        <form id="form-nh" class="form-horizontal">
+
+          <fieldset>
+            <legend>{{ text_connection }}</legend>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_status }}</label>
+              <div class="col-sm-9">
+                <select name="module_cc_nethunt_status" class="form-control">
+                  <option value="1"{% if status == '1' %} selected{% endif %}>{{ text_enabled }}</option>
+                  <option value="0"{% if status != '1' %} selected{% endif %}>{{ text_disabled }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_api_key }}</label>
+              <div class="col-sm-9">
+                <div class="input-group">
+                  <input type="text" name="module_cc_nethunt_api_key" id="input-api-key" value="" autocomplete="off" placeholder="{% if api_key_set %}{{ text_secret_set }}{% endif %}" class="form-control"/>
+                  <span class="input-group-btn"><button type="button" id="btn-test" class="btn btn-default">{{ button_test }}</button></span>
+                </div>
+                <div class="text-muted">{{ help_api_key }}</div>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>{{ text_general }}</legend>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_send_on }}</label>
+              <div class="col-sm-9">
+                <select name="module_cc_nethunt_send_on" class="form-control">
+                  <option value="create"{% if send_on == 'create' %} selected{% endif %}>{{ text_on_create }}</option>
+                  <option value="status"{% if send_on == 'status' %} selected{% endif %}>{{ text_on_status }}</option>
+                </select>
+                <div class="text-muted">{{ help_send_on }}</div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_trigger }}</label>
+              <div class="col-sm-9">
+                <select name="module_cc_nethunt_trigger_status" class="form-control">
+                  {% for order_status in order_statuses %}<option value="{{ order_status.order_status_id }}"{% if order_status.order_status_id == trigger_status %} selected{% endif %}>{{ order_status.name }}</option>{% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_skip_zero }}</label>
+              <div class="col-sm-9">
+                <select name="module_cc_nethunt_skip_zero" class="form-control">
+                  <option value="1"{% if skip_zero == '1' %} selected{% endif %}>{{ text_enabled }}</option>
+                  <option value="0"{% if skip_zero != '1' %} selected{% endif %}>{{ text_disabled }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_include_ship }}</label>
+              <div class="col-sm-9">
+                <select name="module_cc_nethunt_include_ship" class="form-control">
+                  <option value="1"{% if include_ship == '1' %} selected{% endif %}>{{ text_enabled }}</option>
+                  <option value="0"{% if include_ship != '1' %} selected{% endif %}>{{ text_disabled }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_retry }}</label>
+              <div class="col-sm-9">
+                <select name="module_cc_nethunt_retry_enabled" class="form-control">
+                  <option value="1"{% if retry_enabled == '1' %} selected{% endif %}>{{ text_enabled }}</option>
+                  <option value="0"{% if retry_enabled != '1' %} selected{% endif %}>{{ text_disabled }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_max_attempts }}</label>
+              <div class="col-sm-9"><input type="text" name="module_cc_nethunt_max_attempts" value="{{ max_attempts }}" class="form-control"/></div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_cron_token }}</label>
+              <div class="col-sm-9">
+                <input type="text" name="module_cc_nethunt_cron_token" value="{{ cron_token }}" class="form-control"/>
+                <div class="help-block">{{ help_cron_token }}</div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_source }}</label>
+              <div class="col-sm-9"><input type="text" name="module_cc_nethunt_source_label" value="{{ source_label }}" class="form-control"/></div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_cron }}</label>
+              <div class="col-sm-9">
+                <input type="text" value="{{ cron_url }}" readonly class="form-control"/>
+                <div class="text-muted">{{ help_cron }}</div>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>{{ text_routing }}</legend>
+            <div class="form-group">
+              <div class="col-sm-9 col-sm-offset-3"><div class="text-muted">{{ help_routing }}</div></div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-3 control-label">{{ entry_folder_id }}</label>
+              <div class="col-sm-9">
+                <input type="text" name="module_cc_nethunt_folder_id" value="{{ folder_id }}" placeholder="6a571df5cec9695729f3f0ed" class="form-control"/>
+                <input type="hidden" name="module_cc_nethunt_field_map" value="{{ field_map }}"/>
+              </div>
+            </div>
+          </fieldset>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="text/javascript"><!--
+const nhAlert = (json) => {
+  $('#alert-nh').empty();
+  if (json.error)   { $('#alert-nh').prepend('<div class="alert alert-danger">' + json.error + '</div>'); }
+  if (json.success) { $('#alert-nh').prepend('<div class="alert alert-success">' + json.success + '</div>'); }
+};
+
+$('#btn-save').on('click', function() {
+  const element = this;
+  $.ajax({
+    url: String('{{ save }}').replace(/&amp;/g, '&'),
+    type: 'post',
+    dataType: 'json',
+    data: $('#form-nh').serialize(),
+    beforeSend: function() { $(element).button('loading'); },
+    complete: function() { $(element).button('reset'); },
+    success: nhAlert,
+    error: function(xhr) { nhAlert({error: xhr.status + ': ' + xhr.statusText}); }
+  });
+});
+
+$('#btn-test').on('click', function() {
+  const element = this;
+  $.ajax({
+    url: String('{{ test }}').replace(/&amp;/g, '&'),
+    type: 'post',
+    dataType: 'json',
+    data: { api_key: $('#input-api-key').val() },
+    beforeSend: function() { $(element).button('loading'); },
+    complete: function() { $(element).button('reset'); },
+    success: function(json) { nhAlert(json.ok ? {success: '{{ text_test_ok }}'} : {error: json.error || 'error'}); },
+    error: function(xhr) { nhAlert({error: xhr.status + ': ' + xhr.statusText}); }
+  });
+});
+
+$('#btn-log').on('click', function() {
+  $.ajax({
+    url: String('{{ log }}').replace(/&amp;/g, '&'),
+    dataType: 'html',
+    success: function(html) { $('#log-panel').html(html); }
+  });
+});
+//--></script>
+{{ footer }}
