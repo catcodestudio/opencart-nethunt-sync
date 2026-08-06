@@ -1,5 +1,6 @@
 <?php
 namespace Opencart\System\Library\Ccnh;
+require_once __DIR__ . '/polyfill.php';
 
 /**
  * At-rest encryption for the stored NetHunt API key. sodium_crypto_secretbox

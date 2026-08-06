@@ -30,6 +30,7 @@ class Settings {
 			'retry_enabled'  => '1',
 			'max_attempts'   => '5',
 			'source_label'   => 'OpenCart',
+			'cron_token'     => '',         // optional shared secret for the public cron URL
 		];
 	}
 

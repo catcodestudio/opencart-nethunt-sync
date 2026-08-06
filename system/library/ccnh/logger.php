@@ -13,6 +13,11 @@ class Logger {
 		$this->db = $db;
 	}
 
+	/** mbstring is not guaranteed on shared hosting; fall back to substr(). */
+	private static function cut(string $value, int $len): string {
+		return function_exists('mb_substr') ? mb_substr($value, 0, $len) : substr($value, 0, $len);
+	}
+
 	public static function table(): string { return DB_PREFIX . 'cc_nethunt_sync'; }
 
 	public function find(int $orderId): ?array {
@@ -50,8 +55,8 @@ class Logger {
 			external_id = '" . $this->db->escape($externalId) . "',
 			last_error = '',
 			attempts = attempts + 1,
-			request_excerpt = '" . $this->db->escape(mb_substr($request, 0, 4000)) . "',
-			response_excerpt = '" . $this->db->escape(mb_substr($response, 0, 4000)) . "',
+			request_excerpt = '" . $this->db->escape(self::cut($request, 4000)) . "',
+			response_excerpt = '" . $this->db->escape(self::cut($response, 4000)) . "',
 			updated_at = NOW()
 			WHERE id = " . (int)$id);
 	}
@@ -59,10 +64,10 @@ class Logger {
 	public function fail(int $id, string $error, string $request, string $response): void {
 		$this->db->query("UPDATE `" . self::table() . "` SET
 			status = 'failed',
-			last_error = '" . $this->db->escape(mb_substr($error, 0, 1000)) . "',
+			last_error = '" . $this->db->escape(self::cut($error, 1000)) . "',
 			attempts = attempts + 1,
-			request_excerpt = '" . $this->db->escape(mb_substr($request, 0, 4000)) . "',
-			response_excerpt = '" . $this->db->escape(mb_substr($response, 0, 4000)) . "',
+			request_excerpt = '" . $this->db->escape(self::cut($request, 4000)) . "',
+			response_excerpt = '" . $this->db->escape(self::cut($response, 4000)) . "',
 			updated_at = NOW()
 			WHERE id = " . (int)$id);
 	}
@@ -70,7 +75,8 @@ class Logger {
 	/** Failed rows still under the attempt cap, for the retry cron. */
 	public function retryable(int $maxAttempts, int $limit = 50): array {
 		return $this->db->query("SELECT * FROM `" . self::table() . "`
-			WHERE status = 'failed' AND attempts < " . (int)$maxAttempts . "
+			WHERE (status = 'failed' OR (status = 'pending' AND updated_at < DATE_SUB(NOW(), INTERVAL 1 HOUR)))
+			AND attempts < " . (int)$maxAttempts . "
 			ORDER BY updated_at ASC LIMIT " . (int)$limit)->rows;
 	}
 

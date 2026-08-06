@@ -1,7 +1,7 @@
 {
   "name": "NetHunt Sync for OpenCart",
   "description": "Order sync to NetHunt CRM for OpenCart 4.x — pushes each order as a folder record (REST API v2, Bearer token) on placement or status change. Auto-provisions an \"OpenCart Orders\" folder with all required fields (or extends your own folder), idempotent (no duplicate records via a unique sync journal), retry queue via cron, encrypted API token, connection test, and a sync journal with request/response log.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "CatCode",
-  "link": "https://catcode.com.ua/opencart/nethunt-sync"
+  "link": "https://catcode.com.ua/modules/nethunt-sync-for-opencart/"
 }

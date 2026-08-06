@@ -13,10 +13,13 @@ use Opencart\System\Library\Ccnh\Sender;
 class Events extends \Opencart\System\Engine\Controller {
 
 	/**
-	 * catalog/model/checkout/order.addHistory/after
+	 * catalog/model/checkout/order*addHistory/after
 	 * args: [order_id, order_status_id, comment, notify]
 	 */
-	public function orderHistoryAdded(string &$route, array &$args, mixed &$output): void {
+	// No `mixed` type hint: it is PHP 8.0+ syntax and would fatal on PHP 7.4,
+	// which php -l on a modern binary does not catch. $output is also optional
+	// so the handler survives a different event arity.
+	public function orderHistoryAdded(string &$route, array &$args, &$output = null): void {
 		$settings = new Settings($this->config);
 		if ($settings->get('status', '0') !== '1' || !$settings->isConfigured()) {
 			return;

@@ -43,3 +43,6 @@ $_['help_routing'] = 'Leave blank — the module creates an "OpenCart Orders" fo
 $_['error_folder']  = 'Settings saved, but the NetHunt folder could not be connected:';
 
 $_['error_permission'] = 'You do not have permission to manage this module!';
+
+$_['entry_cron_token'] = 'Cron token (optional)';
+$_['help_cron_token']  = 'If set, a direct call to the retry URL requires &token=<value>: ...index.php?route=extension/cc_nethunt/cron.retry&token=<value>. The built-in OpenCart scheduler keeps working without it. Leave empty to keep the endpoint open.';
