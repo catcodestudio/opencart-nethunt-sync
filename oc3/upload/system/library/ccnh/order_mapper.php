@@ -10,6 +10,15 @@ require_once DIR_SYSTEM . 'library/ccnh/settings.php';
  *
  * OpenCart 3 differs from 4: payment_method / shipping_method are flat strings
  * on the order row, not arrays.
+ *
+ * 🔴 Currency. OpenCart stores order.total, order_product.price/total and
+ * order_total.value in the shop's BASE currency, while order.currency_value is
+ * the rate to the currency the customer was actually charged in
+ * (order.currency_code). Sending the raw database numbers next to that currency
+ * code means a shop whose base currency is not its selling currency reports the
+ * wrong money: on a USD-based shop selling in UAH a 7 470 ₴ order arrives as
+ * "180 UAH". Every amount below is therefore multiplied by the order's own
+ * historical rate.
  */
 class CcNhOrderMapper {
 	public static function build($db, $order, $settings) {
@@ -17,6 +26,12 @@ class CcNhOrderMapper {
 		$skipZero = $settings->get('skip_zero', '1') === '1';
 		$inclShip = $settings->get('include_ship', '1') === '1';
 		$currency = (string)(isset($order['currency_code']) ? $order['currency_code'] : 'UAH');
+
+		// A missing/zero rate would silently zero every amount — treat it as 1.
+		$rate = isset($order['currency_value']) ? (float)$order['currency_value'] : 1.0;
+		if ($rate <= 0) {
+			$rate = 1.0;
+		}
 
 		$rows = $db->query("SELECT op.product_id, op.name, op.model, op.quantity, op.price, op.total,
 				COALESCE(p.sku, '') AS sku
@@ -28,7 +43,7 @@ class CcNhOrderMapper {
 		$lines = array();
 		foreach ($rows as $r) {
 			$qty   = (float)$r['quantity'];
-			$price = round((float)$r['price'], 2);
+			$price = round((float)$r['price'] * $rate, 2);
 			if ($qty <= 0) {
 				continue;
 			}
@@ -53,7 +68,7 @@ class CcNhOrderMapper {
 		// Shipping cost becomes its own list line so the total reconciles.
 		if ($inclShip) {
 			$ship     = $db->query("SELECT value FROM `" . DB_PREFIX . "order_total` WHERE order_id = " . $orderId . " AND code = 'shipping' LIMIT 1")->row;
-			$shipCost = round((float)(isset($ship['value']) ? $ship['value'] : 0), 2);
+			$shipCost = round((float)(isset($ship['value']) ? $ship['value'] : 0) * $rate, 2);
 			if ($shipCost > 0) {
 				$lines[] = sprintf('%s — %s %s', $shipName !== '' ? $shipName : 'Доставка', number_format($shipCost, 2, '.', ''), $currency);
 			}
@@ -87,7 +102,7 @@ class CcNhOrderMapper {
 			'name'            => '#' . $orderId . ' — ' . $person . ' (' . (string)$settings->get('source_label', 'OpenCart') . ')',
 			'Phone'           => self::phone((string)(isset($order['telephone']) ? $order['telephone'] : '')),
 			'Email'           => (string)(isset($order['email']) ? $order['email'] : ''),
-			'Total'           => round((float)(isset($order['total']) ? $order['total'] : 0), 2),
+			'Total'           => round((float)(isset($order['total']) ? $order['total'] : 0) * $rate, 2),
 			'Currency'        => $currency,
 			'Products'        => implode("\n", $lines),
 			'Payment method'  => $paymentName,

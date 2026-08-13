@@ -9,6 +9,15 @@ require_once __DIR__ . '/settings.php';
  * NAMES provisioned by FolderProvisioner (Phone, Email, Total, Products, ...)
  * plus the built-in "name" key for the record title. The Sender translates
  * names to folder-specific field ids through the stored field map.
+ *
+ * 🔴 Currency. OpenCart stores order.total, order_product.price/total and
+ * order_total.value in the shop's BASE currency, while order.currency_value is
+ * the rate to the currency the customer was actually charged in
+ * (order.currency_code). Sending the raw database numbers next to that currency
+ * code means a shop whose base currency is not its selling currency reports the
+ * wrong money: on a USD-based shop selling in UAH a 7 470 ₴ order arrives as
+ * "180 UAH". Every amount below is therefore multiplied by the order's own
+ * historical rate.
  */
 class OrderMapper {
 	public static function build($db, array $order, Settings $settings): array {
@@ -16,6 +25,12 @@ class OrderMapper {
 		$skipZero = $settings->get('skip_zero', '1') === '1';
 		$inclShip = $settings->get('include_ship', '1') === '1';
 		$currency = (string)($order['currency_code'] ?? 'UAH');
+
+		// A missing/zero rate would silently zero every amount — treat it as 1.
+		$rate = (float)($order['currency_value'] ?? 1.0);
+		if ($rate <= 0) {
+			$rate = 1.0;
+		}
 
 		$rows = $db->query("SELECT op.product_id, op.name, op.model, op.quantity, op.price, op.total,
 				COALESCE(p.sku, '') AS sku
@@ -27,7 +42,7 @@ class OrderMapper {
 		$lines = [];
 		foreach ($rows as $r) {
 			$qty   = (float)$r['quantity'];
-			$price = round((float)$r['price'], 2);
+			$price = round((float)$r['price'] * $rate, 2);
 			if ($qty <= 0) {
 				continue;
 			}
@@ -56,7 +71,7 @@ class OrderMapper {
 		}
 		if ($inclShip) {
 			$ship     = $db->query("SELECT value FROM `" . DB_PREFIX . "order_total` WHERE order_id = " . $orderId . " AND code = 'shipping' LIMIT 1")->row;
-			$shipCost = round((float)($ship['value'] ?? 0), 2);
+			$shipCost = round((float)($ship['value'] ?? 0) * $rate, 2);
 			if ($shipCost > 0) {
 				$lines[] = sprintf('%s — %s %s', $shipName !== '' ? $shipName : 'Доставка', number_format($shipCost, 2, '.', ''), $currency);
 			}
@@ -95,7 +110,7 @@ class OrderMapper {
 			'name'            => '#' . $orderId . ' — ' . $person . ' (' . (string)$settings->get('source_label', 'OpenCart') . ')',
 			'Phone'           => self::phone((string)($order['telephone'] ?? '')),
 			'Email'           => (string)($order['email'] ?? ''),
-			'Total'           => round((float)($order['total'] ?? 0), 2),
+			'Total'           => round((float)($order['total'] ?? 0) * $rate, 2),
 			'Currency'        => $currency,
 			'Products'        => implode("\n", $lines),
 			'Payment method'  => $paymentName,
